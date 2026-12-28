@@ -2,7 +2,7 @@
 import { inject, computed } from "vue";
 import type { IBambuMonitorClient } from "../../plugins/IBambuMonitorClient";
 import { GCodeState, Stage } from "../../../../server/src/shared/BambuMessages";
-import { AmsStatus2String } from "../../../../server/src/shared/BambuAmsTypes";
+import { AmsStatus2String, AmsTrayExists, AmsTrayIsBbl, AmsTrayIsRead, AmsTrayIsReading } from "../../../../server/src/shared/BambuAmsTypes";
 
 import SafetyButton from "../generic/SafetyButton.vue"
 
@@ -121,14 +121,28 @@ const stopJob = () =>
         <local-ams-name><IconAms class="icon-ams"></IconAms>{{ ams.id }}</local-ams-name>
         <local-ams-humidity><IconHumidity :fill="(5 - Number(ams.humidity)) / 5"></IconHumidity></local-ams-humidity>
         <local-ams-filaments>
-          <FilamentTray v-for="tray in ams.tray" :amsId="Number(ams.id)" :tray="tray" :currentTrayId="Number(bambuMonitorClient.Status.value.ams.tray_now)"></FilamentTray>
+          <FilamentTray v-for="tray in ams.tray"
+            :isReading = "AmsTrayIsReading (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id))"
+            :isRead    = "AmsTrayIsRead    (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id))"
+            :isEmpty   = "AmsTrayExists    (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id)) === false"
+            :isBbl     = "AmsTrayIsBbl     (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id))"
+            :isLoaded  = "Number(bambuMonitorClient.Status.value.ams.tray_now) === Number(tray.id)"
+            :tray      = "tray">
+          </FilamentTray>
         </local-ams-filaments>
       </local-ams>
       <local-ams class="box">
         <local-ams-name>External spool</local-ams-name>
         <local-ams-humidity></local-ams-humidity>
         <local-ams-filaments>
-          <FilamentTray :amsId="0" :tray="bambuMonitorClient.Status.value.vt_tray" :currentTrayId="Number(bambuMonitorClient.Status.value.ams.tray_now)"></FilamentTray>
+          <FilamentTray 
+            :isReading="false"
+            :isRead="true"
+            :isEmpty="bambuMonitorClient.Status.value.vt_tray.tray_type !== '' || bambuMonitorClient.Status.value.vt_tray.tray_info_idx !== ''"
+            :isBbl="false"
+            :isLoaded="Number(bambuMonitorClient.Status.value.ams.tray_now) === 254"
+            :tray="bambuMonitorClient.Status.value.vt_tray">
+          </FilamentTray>
         </local-ams-filaments>
       </local-ams>
     </local-device>

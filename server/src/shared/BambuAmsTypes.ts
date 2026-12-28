@@ -109,7 +109,7 @@ export class Ams
     public ams_exist_bits_raw  : string = "0";   // "1"
     public insert_flag         : boolean = true; // true
     public power_on_flag       : boolean = true; // true
-    public tray_exist_bits     : string = "0";   // "0-f" When a bit is set the corresponting tray has filament in it
+    public tray_exist_bits     : string = "0";   // "0-f" When a bit is set the corresponding tray has filament in it
     public tray_is_bbl_bits    : string = "0";   // "0-f" When a bit is set the filament in the corresponting tray is from Bambu Lab
     public tray_now            : string = "255"; // Currently loaded tray index. "255" means none.
     public tray_pre            : string = "255"; // Previously loaded tray index. "255" means none.
@@ -119,37 +119,39 @@ export class Ams
     public version             : number = 0;     // 420
 }
 
-const AmsIndex = (index : number) : [number, number] =>
+export const AmsIndex = (index : number) : [number, number] =>
 {
     return [Math.floor (index / 4), index % 4];
 }
 
-export const AmsTrayBrandFamily = (ams : Ams, index : number) =>
+export const AmsTrayBrandFamily = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_sub_brands ?? "";
+export const AmsTrayBrandFamilyId = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_info_idx ?? "";
+export const AmsTrayBrandId = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_id_name ?? "";
+export const AmsTrayUuid = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_uuid ?? "";
+
+const createIndex = (amsIndex : number, trayIndex : number) =>
 {
-    const [amsIndex, trayIndex] = AmsIndex (index);
-    return ams.ams[amsIndex]?.tray[trayIndex]?.tray_sub_brands ?? "";
+    return amsIndex * 4 + trayIndex;
 }
 
-export const AmsTrayBrandFamilyId = (ams : Ams, index : number) =>
+export const AmsTrayIsReading = (ams : Ams, amsIndex : number, trayIndex : number) =>
 {
-    const [amsIndex, trayIndex] = AmsIndex (index);
-    return ams.ams[amsIndex]?.tray[trayIndex]?.tray_info_idx ?? "";
+    const index = createIndex(amsIndex, trayIndex);
+    return AmsCheckBit(index, ams.tray_reading_bits);
 }
-
-export const AmsTrayBrandId = (ams : Ams, index : number) =>
+export const AmsTrayIsRead = (ams : Ams, amsIndex : number, trayIndex : number) =>
 {
-    const [amsIndex, trayIndex] = AmsIndex (index);
-    return ams.ams[amsIndex]?.tray[trayIndex]?.tray_id_name ?? "";
+    const index = createIndex(amsIndex, trayIndex);
+    return AmsCheckBit(index, ams.tray_read_done_bits);
 }
-    
-export const AmsTrayUuid = (ams : Ams, index : number) =>
+export const AmsTrayExists = (ams : Ams, amsIndex : number, trayIndex : number) =>
 {
-    const [amsIndex, trayIndex] = AmsIndex (index);
-    return ams.ams[amsIndex]?.tray[trayIndex]?.tray_uuid ?? "";
+    const index = createIndex(amsIndex, trayIndex);
+    return AmsCheckBit(index, ams.tray_exist_bits);
 }
-
-export const AmsTrayIsBbl = (ams : Ams, index : number) =>
+export const AmsTrayIsBbl = (ams : Ams, amsIndex : number, trayIndex : number) =>
 {
+    const index = createIndex(amsIndex, trayIndex);
     return AmsCheckBit(index, ams.tray_is_bbl_bits);
 }
 
@@ -168,7 +170,7 @@ export const AmsStatus2Sub = (status : number ) =>
 {
     return status & 0xFF;
 }
-    
+
 export const AmsStatus2String = (status : number, hideUnknown : boolean = false) =>
 {
     if (status === 0)

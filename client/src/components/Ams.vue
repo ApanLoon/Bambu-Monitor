@@ -2,11 +2,9 @@
 import { inject, computed } from "vue";
 import type { IBambuMonitorClient } from "@/plugins/IBambuMonitorClient";
 import type { Status } from "../../../server/src/shared/BambuMessages";
-import { AmsRfidStatus, AmsStatus2String } from "../../../server/src/shared/BambuAmsTypes";
+import { AmsRfidStatus, AmsStatus2String, AmsTrayExists, AmsTrayIsBbl, AmsTrayIsRead, AmsTrayIsReading } from "../../../server/src/shared/BambuAmsTypes";
 import BitDisplay from "./generic/BitDisplay.vue";
 import IconAms from "./icons/IconAms.vue";
-import IconBambuLab from "./icons/IconBambuLab.vue"
-import IconSpool from "./icons/IconSpool.vue"
 import FilamentTray from "./ams/FilamentTray.vue"
 
 const bambuMonitorClient = inject<IBambuMonitorClient>("BambuMonitorClient");
@@ -105,7 +103,14 @@ const isBbl = (amsIndex : string, trayIndex : string) =>
                 <local-info><span>Humidity:</span><span>{{ ams.humidity }}</span></local-info>
                 <local-info><span>Temp:</span><span>{{ ams.temp }}&deg;</span></local-info>
             </div>
-            <FilamentTray v-for="tray in ams.tray" :amsId="Number(ams.id)" :tray="tray" :currentTrayId="Number(bambuMonitorClient.Status.value.ams.tray_now)"></FilamentTray>
+            <FilamentTray v-for="tray in ams.tray"
+                :isReading = "AmsTrayIsReading (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id))"
+                :isRead    = "AmsTrayIsRead    (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id))"
+                :isEmpty   = "AmsTrayExists    (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id)) === false"
+                :isBbl     = "AmsTrayIsBbl     (bambuMonitorClient.Status.value.ams, Number(ams.id), Number(tray.id))"
+                :isLoaded  = "Number(bambuMonitorClient.Status.value.ams.tray_now) === Number(tray.id)"
+                :tray="tray">
+            </FilamentTray>
         </local-ams-instance>
     </local-ams>
 </template>

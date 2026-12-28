@@ -6,7 +6,7 @@ import { IMessage as IMessage } from "./IMessage.js";
 import { CompareObjects } from "./CompareObjects.js"
 import { type Status } from "../shared/BambuMessages.js"
 import { LogLevel } from "../shared/LogLevel.js";
-import { AmsStatus2String, AmsTrayBrandFamily, AmsTrayBrandFamilyId, AmsTrayBrandId, AmsTrayIsBbl, AmsTrayUuid } from "../shared/BambuAmsTypes.js";
+import { AmsIndex, AmsStatus2String, AmsTrayBrandFamily, AmsTrayBrandFamilyId, AmsTrayBrandId, AmsTrayIsBbl, AmsTrayUuid } from "../shared/BambuAmsTypes.js";
 import { BambuFtpClient, BambuFtpOptions } from "./BambuFtpClient.js";
 import { Job } from "../shared/Job.js";
 import { CameraFeed } from "../RtspProxy/CameraFeed.js";
@@ -103,12 +103,12 @@ export class BambuClient extends EventEmitter
     // Add in extra information from AMS:
     project?.Filaments.forEach(filament => 
     {
-      const trayIndex = filament.TrayId - 1;
-      filament.IsBBL         = AmsTrayIsBbl         (this.status.ams, trayIndex);
-      filament.BrandFamily   = AmsTrayBrandFamily   (this.status.ams, trayIndex);
-      filament.BrandFamilyId = AmsTrayBrandFamilyId (this.status.ams, trayIndex);
-      filament.BrandId       = AmsTrayBrandId       (this.status.ams, trayIndex);
-      filament.Uuid          = AmsTrayUuid          (this.status.ams, trayIndex);
+      const [amsIndex, trayIndex] = AmsIndex (filament.TrayId - 1);
+      filament.IsBBL         = AmsTrayIsBbl         (this.status.ams, amsIndex, trayIndex);
+      filament.BrandFamily   = AmsTrayBrandFamily   (this.status.ams, amsIndex, trayIndex);
+      filament.BrandFamilyId = AmsTrayBrandFamilyId (this.status.ams, amsIndex, trayIndex);
+      filament.BrandId       = AmsTrayBrandId       (this.status.ams, amsIndex, trayIndex);
+      filament.Uuid          = AmsTrayUuid          (this.status.ams, amsIndex, trayIndex);
     });
 
     this.emit(BambuClientEvent.ProjectLoaded, project, job);
