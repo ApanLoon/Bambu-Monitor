@@ -1,7 +1,7 @@
 import { Database } from "../Database/Database.js";
 import { Job, JobState } from "../shared/Job.js";
 import { Project } from "../shared/Project.js";
-import { GCodeState } from "../shared/BambuMessages.js";
+import { GCodeState, ProjectFile } from "../shared/BambuMessages.js";
 import { type Change } from "../BambuClient/CompareObjects.js"
 import { EventEmitter } from "node:events";
 import { Logger } from "../Logger/Logger.js";
@@ -85,14 +85,13 @@ export class JobManager extends EventEmitter
         if (this.CurrentJob !== null && this.CurrentJob.Name !== status.subtask_name)
         {
             // The current job doesn't match the running job. What to do?
-            this._options.Logger?.Log(`[JobManager] Current job name "${this.CurrentJob.Name}" does not match the running job name "${status.subtask_name}". Cancelling current job.`);
+            this._options.Logger?.Log(`[JobManager.HandleStatus] Current job name "${this.CurrentJob.Name}" does not match the running job name "${status.subtask_name}". Cancelling current job.`);
             this.CancelCurrentJob();
         }
 
         if (this.CurrentJob === null && (status.gcode_state === GCodeState.Running || status.gcode_state === GCodeState.Pause))
         {
             this.CurrentJob = await this._options.Database?.GetLastPendingJob() ?? null;
-
             if (this.CurrentJob !== null)
             {
                 if (   this.CurrentJob.Name      !== status.subtask_name
@@ -101,7 +100,7 @@ export class JobManager extends EventEmitter
                 )
                 {
                     // It is NOT the same job as we think that we are starting now, stop the job that is listed as pending the database.
-                    this._options.Logger?.Log(`[JobManager] The last pending job in the database does not match the running job. Cancelling current job.`);
+                    this._options.Logger?.Log(`[JobManager.HandleStatus] The last pending job in the database does not match the running job. Cancelling current job.`);
                     this.CancelCurrentJob(); // NOTE: This clears this.CurrentJob, so we will create a new one below.
                 }
             }
@@ -116,7 +115,7 @@ export class JobManager extends EventEmitter
                 this.CurrentJob.State = JobState.Started;
 
                 setTimeout (() => this.emit (JobEvent.JobGetProject, this.CurrentJob), 2000); // Don't download the project immediately to give the printer time to store it fully.
-                this._options.Logger?.Log(`[JobManager] Created new job with name "${this.CurrentJob.Name}" and gcode file "${this.CurrentJob.GcodeName}".`);
+                this._options.Logger?.Log(`[JobManager.HandleStatus] Created new job with name "${this.CurrentJob.Name}" and gcode file "${this.CurrentJob.GcodeName}".`);
             }
 
             this.emit (JobEvent.JobUpdated, this.CurrentJob);
@@ -127,9 +126,53 @@ export class JobManager extends EventEmitter
             this.CurrentJob.StopTime = new Date();
             this.CurrentJob.State = status.gcode_state === GCodeState.Failed ? JobState.Failed : JobState.Finished;
             this.emit (JobEvent.JobUpdated, this.CurrentJob); // NOTE: This will hopefully trigger a database update. TODO: Would it be better to explicitly call the database from here when creating, updating or stopping jobs? 
+            this._options.Logger?.Log(`[JobManager.HandleStatus] Job "${this.CurrentJob?.Name}" has ${this.CurrentJob?.State === JobState.Finished ? "finished" : "failed"}.`);
+
             this.CancelCurrentJob();
-            this._options.Logger?.Log(`[JobManager] Job "${this.CurrentJob?.Name}" has ${this.CurrentJob?.State === JobState.Finished ? "finished" : "failed"}.`);
         }
+    }
+
+    public async HandleProjectFile(projectFile : ProjectFile)
+    {
+        if (this.CurrentJob !== null && this.CurrentJob.Name !== projectFile.subtask_name)
+        {
+            // The current job doesn't match the running job. What to do?
+            this._options.Logger?.Log(`[JobManager.HandleProjectFile] Current job name "${this.CurrentJob.Name}" does not match the running job name "${projectFile.subtask_name}". Cancelling current job.`);
+            this.CancelCurrentJob();
+        }
+
+        // Check if we have an unfinished job in the database:
+        this.CurrentJob = await this._options.Database?.GetLastPendingJob() ?? null;
+        if (this.CurrentJob !== null)
+        {
+            if (   this.CurrentJob.Name      !== projectFile.subtask_name
+                || this.CurrentJob.GcodeName !== projectFile.file
+                // TODO: Could this return false positives?
+            )
+            {
+                // It is NOT the same job as we think that we are starting now, stop the job that is listed as pending the database.
+                this._options.Logger?.Log(`[JobManager.HandleProjectFile] The last pending job in the database does not match the running job. Cancelling current job.`);
+                this.CancelCurrentJob(); // NOTE: This clears this.CurrentJob, so we will create a new one below.
+            }
+        }
+
+
+        if (this.CurrentJob === null)
+        {
+            // There was no pending job in ther database, create a new one
+            this.CurrentJob = new Job();
+            this.CurrentJob.StartTime = new Date();
+            this.CurrentJob.Name = projectFile.subtask_name;
+            this.CurrentJob.GcodeName = projectFile.file;
+            this.CurrentJob.State = JobState.Started;
+
+            this.CurrentJob.AmsMapping = projectFile.ams_mapping2;
+
+            setTimeout (() => this.emit (JobEvent.JobGetProject, this.CurrentJob), 2000); // Don't download the project immediately to give the printer time to store it fully.
+            this._options.Logger?.Log(`[JobManager.HandleProjectFile] Created new job with name "${this.CurrentJob.Name}" and gcode file "${this.CurrentJob.GcodeName}".`);
+        }
+
+        this.emit (JobEvent.JobUpdated, this.CurrentJob);
     }
 
     public HandleProjectLoaded(project : Project, job : Job)
@@ -139,7 +182,8 @@ export class JobManager extends EventEmitter
             return;
         }
         this.CurrentJob.Project = project; // TODO: Should probably verify that the given job is the same as the Current job.
-        this._options.Logger?.Log(`[JobManager] Project loaded for job "${this.CurrentJob.Name}".`);
+        this._options.Logger?.Log(`[JobManager.HandleProjectLoaded] Project loaded for job "${this.CurrentJob.Name}".`);
+        
         this.emit (JobEvent.JobUpdated, this.CurrentJob);
     }
 

@@ -1,5 +1,6 @@
 import { v4 as Uuid } from "uuid";
 import { Project } from "./Project.js";
+import { AmsMapping } from "./BambuMessages.js";
 
 export enum JobState
 {
@@ -19,24 +20,28 @@ export class Job
     public GcodeName : string;
     public State     : JobState;
 
+    public AmsMapping : Array<AmsMapping> | undefined;
+    
     public Project : Project | null = null;
 
     constructor (
-        id        : string         = Uuid(),
-        startTime : Date           = new Date(),
-        stopTime  : Date | null    = null,
-        name      : string         = "",
-        gcodeName : string         = "",
-        state     : JobState       = JobState.Started,
-        project   : Project | null = null
+        id          : string                    = Uuid(),
+        startTime   : Date                      = new Date(),
+        stopTime    : Date | null               = null,
+        name        : string                    = "",
+        gcodeName   : string                    = "",
+        state       : JobState                  = JobState.Started,
+        amsMapping? : Array<AmsMapping>,
+        project     : Project | null            = null
     )
     {
-        this.Id        = id;
-        this.StartTime = startTime;
-        this.StopTime  = stopTime;
-        this.Name      = name;
-        this.GcodeName = gcodeName;
-        this.State     = state;
-        this.Project   = project;
+        this.Id         = id;
+        this.StartTime  = startTime;
+        this.StopTime   = stopTime;
+        this.Name       = name;
+        this.GcodeName  = gcodeName;
+        this.State      = state;
+        this.AmsMapping = amsMapping;
+        this.Project    = project;
     }
 }

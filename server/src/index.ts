@@ -1,4 +1,4 @@
-import express, { Express, Request, Response } from "express";
+import express from "express";
 import https from "node:https";
 import fs from "node:fs";
 import path from "node:path";
@@ -112,6 +112,7 @@ jobManager.on(JobEvent.JobUpdated,    job => api.sendCurrentJob (job));
 bambuClient.on(BambuClientEvent.ConnectionStatus, isConnected => api.sendPrinterConnectionStatus(isConnected));
 bambuClient.on(BambuClientEvent.Status,           status      => api.sendStatus(status));
 bambuClient.on(BambuClientEvent.Status,           status      => jobManager.HandleStatus(status));
+bambuClient.on(BambuClientEvent.ProjectFile,      projectFile => jobManager.HandleProjectFile(projectFile));
 bambuClient.on(BambuClientEvent.PropertyChanged,  onPropertyChanged);
 bambuClient.on(BambuClientEvent.LedCtrl,          ledCtrl        => console.log(ledCtrl));
 bambuClient.on(BambuClientEvent.LogLevelChanged,  level          => api.sendPrinterLogLevel(level));
@@ -145,7 +146,7 @@ bambuClient.connect();
 app.use("/projectArchive", express.static(path.join(__dirname, projectArchive)));
 app.use("/",               express.static(path.join(__dirname, wwwroot)));
 
-app.use(function(req, res){ res.sendFile(path.join(__dirname, wwwroot, "index.html")); });
+app.use(function(_req, res){ res.sendFile(path.join(__dirname, wwwroot, "index.html")); });
 
 const webHost =        process.env.WEB_HOST  || "localhost";
 const webPort = Number(process.env.WEB_PORT) || 3000;

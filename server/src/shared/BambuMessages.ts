@@ -313,6 +313,38 @@ export class Status extends PrinterMessage
     public xcam_status                : string       = "0";            // "0"
 }
 
+export class AmsMapping
+{
+    ams_id  : number = 255;
+    slot_id : number = 255;
+}
+
+export class ProjectFile extends PrinterMessage
+{
+    public ams_mapping        : Array<Number>     = [];   // [-1,1,2,-1] (-1 = default)
+    public ams_mapping2       : Array<AmsMapping> = [];   // [{"ams_id":255,"slot_id":255},{"ams_id":0,"slot_id":1},{"ams_id":0,"slot_id":2},{"ams_id":255,"slot_id":255}] (255 = default)
+    public auto_bed_leveling  : number            = 0;
+    public bed_leveling       : boolean           = true;
+    public bed_type           : string            = "";   // "cool_plate",
+    public cfg                : string            = "0";
+    public extrude_cali_flag  : number            = 0;
+    public file               : string            = ""; //"Dry run test.gcode.3mf",
+    public flow_cali          : boolean           = false;
+    public layer_inspect      : boolean           = true;
+    public md5                : string            = ""; //"e3f0c9d8b7f5a1c2d3e4f5a6b7c8d9e0",
+    public nozzle_offset_cali : number            = 2;
+    public param              : string            = ""; //"Metadata/plate_1.gcode"
+    public profile_id         : string            = "0";
+    public project_id         : string            = "0";
+    public subtask_id         : string            = "0";
+    public subtask_name       : string            = ""; //"Dry run test"
+    public task_id            : string            = "0";
+    public timelapse          : boolean           = true;
+    public url                : string            = ""; //"ftp://Dry run test.gcode.3mf"
+    public use_ams            : boolean           = true; 
+    public vibration_cali     : boolean           = false;
+}
+
 export class System_GetAccessCode extends PrinterMessage
 {
     public access_code : string = "";

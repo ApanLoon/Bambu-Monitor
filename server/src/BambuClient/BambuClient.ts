@@ -4,9 +4,9 @@ import { EventEmitter } from "node:events";
 import { Logger } from "../Logger/Logger.js";
 import { IMessage as IMessage } from "./IMessage.js";
 import { CompareObjects } from "./CompareObjects.js"
-import { type Status } from "../shared/BambuMessages.js"
+import { ProjectFile, type Status } from "../shared/BambuMessages.js"
 import { LogLevel } from "../shared/LogLevel.js";
-import { AmsIndex, AmsStatus2String, AmsTrayBrandFamily, AmsTrayBrandFamilyId, AmsTrayBrandId, AmsTrayIsBbl, AmsTrayUuid } from "../shared/BambuAmsTypes.js";
+import { AmsStatus2String, AmsTrayBrandFamily, AmsTrayBrandFamilyId, AmsTrayBrandId, AmsTrayColours, AmsTrayIsBbl, AmsTrayUuid } from "../shared/BambuAmsTypes.js";
 import { BambuFtpClient, BambuFtpOptions } from "./BambuFtpClient.js";
 import { Job } from "../shared/Job.js";
 import { CameraFeed } from "../RtspProxy/CameraFeed.js";
@@ -27,6 +27,7 @@ export const BambuClientEvent = Object.freeze (
 {
   Status:           "status",
   LedCtrl:          "led-ctrl",
+  ProjectFile:      "project-file",
   PropertyChanged:  "property-changed",
   ConnectionStatus: "connection-status",
   LogLevelChanged:  "log-level-changed",
@@ -100,16 +101,24 @@ export class BambuClient extends EventEmitter
   {
     const project = await this._ftpClient.DownloadProject(`${job.Name}.gcode.3mf`, this.DateToPrefix(job.StartTime));
 
-    // Add in extra information from AMS:
-    project?.Filaments.forEach(filament => 
+    if (job.AmsMapping !== undefined)
     {
-      const [amsIndex, trayIndex] = AmsIndex (filament.TrayId - 1);
-      filament.IsBBL         = AmsTrayIsBbl         (this.status.ams, amsIndex, trayIndex);
-      filament.BrandFamily   = AmsTrayBrandFamily   (this.status.ams, amsIndex, trayIndex);
-      filament.BrandFamilyId = AmsTrayBrandFamilyId (this.status.ams, amsIndex, trayIndex);
-      filament.BrandId       = AmsTrayBrandId       (this.status.ams, amsIndex, trayIndex);
-      filament.Uuid          = AmsTrayUuid          (this.status.ams, amsIndex, trayIndex);
-    });
+      // Add in extra information from AMS:
+      project?.Filaments.forEach(filament => 
+      {
+        if (job.AmsMapping === undefined || filament.TrayId < 1 || filament.TrayId > job.AmsMapping.length) return;
+
+        const m = job.AmsMapping[filament.TrayId - 1];
+        if (m === undefined || m.ams_id === 254 || m.ams_id === 255) return; // 254 and 255 indicates that this filament is not used, we should not get this. TODO: There may be some connection with vt_tray though.
+
+        filament.IsBBL         = AmsTrayIsBbl         (this.status.ams, m.ams_id, m.slot_id);
+        filament.BrandFamily   = AmsTrayBrandFamily   (this.status.ams, m.ams_id, m.slot_id);
+        filament.BrandFamilyId = AmsTrayBrandFamilyId (this.status.ams, m.ams_id, m.slot_id);
+        filament.BrandId       = AmsTrayBrandId       (this.status.ams, m.ams_id, m.slot_id);
+        filament.Uuid          = AmsTrayUuid          (this.status.ams, m.ams_id, m.slot_id);
+        filament.Colour        = AmsTrayColours       (this.status.ams, m.ams_id, m.slot_id).map(x => `#${x}`);
+      });
+    }
 
     this.emit(BambuClientEvent.ProjectLoaded, project, job);
   }
@@ -272,6 +281,7 @@ export class BambuClient extends EventEmitter
         {Command : "pause",                     Parser : (message : IMessage, client : BambuClient) => {}  }, // Ignore for now. ({ command: 'pause',  param: '',  reason: 'ERROR STATE',  result: 'FAIL',  sequence_id: '0'})
         // {Command : "print_option",              Parser : (message : IMessage, client : BambuClient) => {}  },
         // {Command : "print_speed",               Parser : (message : IMessage, client : BambuClient) => {}  },
+        {Command : "project_file",              Parser : this.parseProjectFile  },
         // {Command : "push_status",               Parser : (message : IMessage, client : BambuClient) => {}  },
         {Command : "resume",                    Parser : (message : IMessage, client : BambuClient) => {}  }, // Ignore foer now. ({ command: 'resume',  param: '',  reason: 'ERROR STATE',  result: 'FAIL',  sequence_id: '0'})
         // {Command : "set_ctt",                   Parser : (message : IMessage, client : BambuClient) => {}  },
@@ -434,4 +444,11 @@ export class BambuClient extends EventEmitter
     { Pattern: "^status\.device\.nozzle\.info$",                       LogLevel: LogLevel.Trace } as ILogMessageDefinition,
     { Pattern: "^status\.device\.fan$",                                LogLevel: LogLevel.Trace } as ILogMessageDefinition
   ];
+
+  private parseProjectFile(message : IMessage, client : BambuClient)
+  {
+    let projectFile = message as ProjectFile;
+    client._options.Logger?.Log(`[BambuClient] parseProjectFile: Received info about job "${projectFile.subtask_name}".`);
+    client.emit(BambuClientEvent.ProjectFile, projectFile);
+  }
 }
