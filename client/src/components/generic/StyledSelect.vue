@@ -21,7 +21,7 @@ const isOpen : Ref<boolean> = ref(false);
 <template>
     <local-select :tabIndex="tabindex" @blur="isOpen = false">
         <local-selected :class="{ open : isOpen }" @click="isOpen = !isOpen">
-            {{ default }}
+            {{ props.default }}
         </local-selected>
 
         <local-items :class="{ hide : !isOpen }">
