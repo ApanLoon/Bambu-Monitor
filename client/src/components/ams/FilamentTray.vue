@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type PropType } from "vue";
+import { computed, type PropType } from "vue";
 import { Tray } from "../../../../server/src/shared/BambuAmsTypes";
 import IconBambuLab from "../icons/IconBambuLab.vue"
 import IconSpool from "../icons/IconSpool.vue"
@@ -13,6 +13,24 @@ const props = defineProps(
     isBbl:         { type: Boolean, required: true},
     isLoaded:      { type: Boolean, required: true}
 });
+
+const fillStyle = computed(() =>
+{
+    let style = 
+    {
+        background: '#' + props.tray.tray_color,
+        height: props.tray.remain + '%'
+    };
+
+    if (props.tray.cols.length === 1)
+    {
+        return style;
+    }
+
+    style.background = `linear-gradient(to right, ${props.tray.cols.map((col, index) => `#${col} ${index * 100 / (props.tray.cols.length - 1)}%`).join(', ')})`;
+    return style;
+});
+
 </script>
 
 <template>
@@ -26,7 +44,7 @@ const props = defineProps(
             </local-tray-text>
         </template>
         <template  v-if="isRead && isEmpty === false">
-            <local-tray-fill :style="{'background-color': '#' + props.tray.tray_color, 'height': props.tray.remain + '%' }"></local-tray-fill>
+            <local-tray-fill :style="fillStyle"></local-tray-fill>
             <IconBambuLab v-if="isBbl" class="icon-bbl"></IconBambuLab>
             <local-tray-text>
                 <div>{{ props.tray.tray_type }}</div>

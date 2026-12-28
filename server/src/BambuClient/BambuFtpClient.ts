@@ -137,7 +137,9 @@ export class BambuFtpClient
             const metadata = Object.fromEntries(sliceInfo?.config?.plate?.metadata?.map((g: { key: string; value: string; } ) => [g.key, g.value]));
             project.PlateIndex = Number(metadata?.index);
             project.TotalWeight = Number(metadata?.weight);
-            project.Filaments = sliceInfo?.config?.plate?.filament?.map ((x:any) => ({ TrayId: Number(x.id), Type: x.type, Colour: x.color, UsedLength: Number(x.used_m), UsedWeight: Number(x.used_g) }));
+            
+            // NOTE: We are not saving the colour here. That will be filled in by the JobManager looking up what filament is in what tray at the time of the print.
+            project.Filaments = sliceInfo?.config?.plate?.filament?.map ((x:any) => ({ TrayId: Number(x.id), Type: x.type, UsedLength: Number(x.used_m), UsedWeight: Number(x.used_g) }));
 
             this._options.Logger?.Log(`[BambuFtpClient] DownloadProject: File ${logUrl} read successfully.`);
 

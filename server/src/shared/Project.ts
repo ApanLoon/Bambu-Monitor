@@ -12,7 +12,7 @@ export class Filament
 {
     public TrayId        : number = 0;
     public Type          : string = "";
-    public Colour        : string = "";
+    public Colour        : Array<string> = [];
     public IsBBL         : boolean = false;
     public BrandFamily   : string = "";
     public BrandFamilyId : string = "";

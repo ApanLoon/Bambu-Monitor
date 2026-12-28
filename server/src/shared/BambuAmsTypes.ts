@@ -124,10 +124,11 @@ export const AmsIndex = (index : number) : [number, number] =>
     return [Math.floor (index / 4), index % 4];
 }
 
-export const AmsTrayBrandFamily = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_sub_brands ?? "";
+export const AmsTrayBrandFamily   = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_sub_brands ?? "";
 export const AmsTrayBrandFamilyId = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_info_idx ?? "";
-export const AmsTrayBrandId = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_id_name ?? "";
-export const AmsTrayUuid = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_uuid ?? "";
+export const AmsTrayBrandId       = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_id_name ?? "";
+export const AmsTrayUuid          = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.tray_uuid ?? "";
+export const AmsTrayColours       = (ams : Ams, amsIndex : number, trayIndex : number) => ams.ams[amsIndex]?.tray[trayIndex]?.cols ?? [];
 
 const createIndex = (amsIndex : number, trayIndex : number) =>
 {

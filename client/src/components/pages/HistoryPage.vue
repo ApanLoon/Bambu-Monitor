@@ -3,6 +3,7 @@ import { inject, onMounted } from "vue";
 import type { IBambuMonitorClient } from "../../plugins/IBambuMonitorClient";
 import { JobState, type Job } from "../../../../server/src/shared/Job";
 import StringInput from "../generic/StringInput.vue";
+import type { Filament } from "../../../../server/src/shared/Project";
 
 const bambuMonitorClient = inject<IBambuMonitorClient>("BambuMonitorClient");
 if (bambuMonitorClient === undefined)
@@ -59,6 +60,16 @@ const round = (value: number, places : number) =>
     return (Math.round ((value + Number.EPSILON) * multiplier) / multiplier); 
 }
 
+const fillStyle = (filament : Filament) =>
+{
+    if (filament.Colour.length === 1)
+    {
+        return {'--filament-bg': filament.Colour[0] };
+    }
+
+    return {'--filament-bg': `linear-gradient(to right, ${filament.Colour.map((col, index) => `${col} ${index * 100 / (filament.Colour.length - 1)}%`).join(', ')})`};
+};
+
 const saveComment = (jobId: string, newComment : string) =>
 {
     bambuMonitorClient.SaveJobComment(jobId, newComment);
@@ -83,7 +94,7 @@ const saveRecipient = (jobId: string, newRecipient : string) =>
         <local-name>{{ job.Name }}</local-name>
         <local-comment><StringInput :multiLine="true" :value="job.Comment" @change="newComment => saveComment(job.Id, newComment)"></StringInput></local-comment>
         <local-filaments>
-            <local-filament v-for="filament in job.Project?.Filaments" :style="{'--filament-colour': filament.Colour }">
+            <local-filament v-for="filament in job.Project?.Filaments" :style="fillStyle(filament)">
                 {{ filament.BrandFamily }}: {{ filament.UsedWeight }}g
             </local-filament>
         </local-filaments>
@@ -184,7 +195,7 @@ local-filament
         display: inline-block;
         width: 1rem;
         height: 1rem;
-        background-color: var(--filament-colour);
+        background: var(--filament-bg);
         border: 1px solid var(--color-border);
         vertical-align: -25%;
         margin-right: 0.5rem;
